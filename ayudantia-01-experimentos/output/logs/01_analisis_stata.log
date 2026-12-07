@@ -1,0 +1,525 @@
+-------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  /Users/joaquin/Desktop/Trabajo/Universidad/Ayudantías/Econometrí
+> a Aplicada I/ayudantias-econ1/ayudantia-01-experimentos/Stata/../output/logs/
+> 01_analisis_stata.log
+  log type:  text
+ opened on:   7 Dec 2026, 12:12:02
+
+. 
+. 
+. * empírico 1 ----------------------------------------------------------------
+> ---
+. 
+. use "../data/colegios.dta", clear
+
+. 
+. tab nse, missing
+
+      Nivel |
+ socioeconó |
+    mico (1 |
+    bajo, 2 |
+   medio, 3 |
+      alto) |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          1 |        740       31.36       31.36
+          2 |      1,021       43.26       74.62
+          3 |        411       17.42       92.03
+No responde |        188        7.97      100.00
+------------+-----------------------------------
+      Total |      2,360      100.00
+
+. summarize nse
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+         nse |      2,360    81.28263    270.0545          1        999
+
+. summarize nse if nse != 999
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+         nse |      2,172    1.848527    .7121908          1          3
+
+. count if missing(tratado)
+  30
+
+. 
+. drop if missing(tratado)
+(30 observations deleted)
+
+. replace nse = . if nse == 999
+(186 real changes made, 186 to missing)
+
+. 
+. * balance
+. foreach v in mujer edad nse pc educ_madre puntaje_base {
+  2.     regress `v' tratado, vce(cluster colegio)
+  3. }
+
+Linear regression                               Number of obs     =      2,330
+                                                F(1, 39)          =       3.20
+                                                Prob > F          =     0.0814
+                                                R-squared         =     0.0018
+                                                Root MSE          =     .49975
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+       mujer | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |  -.0429141    .023987    -1.79   0.081    -.0914324    .0056043
+       _cons |   .5189003   .0135356    38.34   0.000      .491522    .5462787
+------------------------------------------------------------------------------
+
+Linear regression                               Number of obs     =      2,330
+                                                F(1, 39)          =       0.04
+                                                Prob > F          =     0.8482
+                                                R-squared         =     0.0000
+                                                Root MSE          =     .70942
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+        edad | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .0061567   .0319594     0.19   0.848    -.0584873    .0708006
+       _cons |   14.91065   .0192407   774.95   0.000     14.87173    14.94957
+------------------------------------------------------------------------------
+
+Linear regression                               Number of obs     =      2,144
+                                                F(1, 39)          =       0.21
+                                                Prob > F          =     0.6505
+                                                R-squared         =     0.0001
+                                                Root MSE          =     .71069
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+         nse | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .0123568    .027065     0.46   0.651    -.0423874     .067101
+       _cons |   1.838015   .0174783   105.16   0.000     1.802662    1.873368
+------------------------------------------------------------------------------
+
+Linear regression                               Number of obs     =      2,330
+                                                F(1, 39)          =       0.62
+                                                Prob > F          =     0.4361
+                                                R-squared         =     0.0002
+                                                Root MSE          =     .44452
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+          pc | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |  -.0133405   .0169516    -0.79   0.436    -.0476282    .0209473
+       _cons |   .2774914   .0112048    24.77   0.000     .2548275    .3001554
+------------------------------------------------------------------------------
+
+Linear regression                               Number of obs     =      2,330
+                                                F(1, 39)          =       0.27
+                                                Prob > F          =     0.6085
+                                                R-squared         =     0.0001
+                                                Root MSE          =     2.6273
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+  educ_madre | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .0510336   .0988291     0.52   0.609    -.1488671    .2509343
+       _cons |   11.74742    .067688   173.55   0.000     11.61051    11.88433
+------------------------------------------------------------------------------
+
+Linear regression                               Number of obs     =      2,330
+                                                F(1, 39)          =       0.03
+                                                Prob > F          =     0.8595
+                                                R-squared         =     0.0001
+                                                Root MSE          =     1.0002
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_base | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |  -.0209998   .1178591    -0.18   0.860    -.2593924    .2173927
+       _cons |   .0105089   .0853721     0.12   0.903    -.1621725    .1831903
+------------------------------------------------------------------------------
+
+. regress tratado mujer edad nse pc educ_madre puntaje_base, vce(cluster colegi
+> o)
+
+Linear regression                               Number of obs     =      2,144
+                                                F(6, 39)          =       1.13
+                                                Prob > F          =     0.3658
+                                                R-squared         =     0.0032
+                                                Root MSE          =         .5
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+     tratado | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       mujer |  -.0505503   .0234967    -2.15   0.038    -.0980769   -.0030237
+        edad |   .0067217   .0158182     0.42   0.673    -.0252736    .0387171
+         nse |    .008148   .0152308     0.53   0.596    -.0226591    .0389552
+          pc |  -.0150519   .0220668    -0.68   0.499    -.0596862    .0295825
+  educ_madre |   .0018869   .0039817     0.47   0.638    -.0061668    .0099406
+puntaje_base |  -.0078092   .0297353    -0.26   0.794    -.0679546    .0523361
+       _cons |   .3933697   .2629366     1.50   0.143    -.1384697    .9252092
+------------------------------------------------------------------------------
+
+. testparm mujer edad nse pc educ_madre puntaje_base
+
+ ( 1)  mujer = 0
+ ( 2)  edad = 0
+ ( 3)  nse = 0
+ ( 4)  pc = 0
+ ( 5)  educ_madre = 0
+ ( 6)  puntaje_base = 0
+
+       F(  6,    39) =    1.13
+            Prob > F =    0.3658
+
+. 
+. * efecto
+. regress puntaje_final tratado, vce(cluster colegio)
+
+Linear regression                               Number of obs     =      2,330
+                                                F(1, 39)          =       5.99
+                                                Prob > F          =     0.0190
+                                                R-squared         =     0.0205
+                                                Root MSE          =      .9926
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .2867837   .1172152     2.45   0.019     .0496935    .5238739
+       _cons |   .0601401   .0892211     0.67   0.504    -.1203266    .2406068
+------------------------------------------------------------------------------
+
+. regress puntaje_final tratado puntaje_base, vce(cluster colegio)
+
+Linear regression                               Number of obs     =      2,330
+                                                F(2, 39)          =     604.24
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.4113
+                                                Root MSE          =     .76969
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .2999478   .0646227     4.64   0.000      .169236    .4306596
+puntaje_base |   .6268665   .0187658    33.40   0.000     .5889091    .6648239
+       _cons |   .0535524    .051113     1.05   0.301    -.0498333    .1569382
+------------------------------------------------------------------------------
+
+. regress puntaje_final tratado puntaje_base mujer, vce(cluster colegio)
+
+Linear regression                               Number of obs     =      2,330
+                                                F(3, 39)          =     412.27
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.4122
+                                                Root MSE          =     .76924
+
+                               (Std. err. adjusted for 40 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .3025661   .0646906     4.68   0.000      .171717    .4334152
+puntaje_base |   .6264595    .018671    33.55   0.000     .5886938    .6642252
+       mujer |    .061212   .0342885     1.79   0.082     -.008143    .1305669
+       _cons |   .0217938   .0538265     0.40   0.688    -.0870805    .1306681
+------------------------------------------------------------------------------
+
+. 
+. * mismo coeficiente, tres errores estándar
+. regress puntaje_final tratado puntaje_base, vce(robust)
+
+Linear regression                               Number of obs     =      2,330
+                                                F(2, 2327)        =     808.59
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.4113
+                                                Root MSE          =     .76969
+
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .2999478   .0318887     9.41   0.000     .2374146    .3624809
+puntaje_base |   .6268665   .0160353    39.09   0.000     .5954216    .6583114
+       _cons |   .0535524   .0224713     2.38   0.017     .0094865    .0976184
+------------------------------------------------------------------------------
+
+. regress puntaje_final tratado puntaje_base, vce(cluster curso)
+
+Linear regression                               Number of obs     =      2,330
+                                                F(2, 79)          =     662.47
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.4113
+                                                Root MSE          =     .76969
+
+                                 (Std. err. adjusted for 80 clusters in curso)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .2999478   .0501838     5.98   0.000     .2000595     .399836
+puntaje_base |   .6268665   .0178664    35.09   0.000     .5913043    .6624287
+       _cons |   .0535524   .0379907     1.41   0.163    -.0220662    .1291711
+------------------------------------------------------------------------------
+
+. 
+. * brechas en el puntaje base
+. mean puntaje_base, over(pc)
+
+Mean estimation                               Number of obs = 2,330
+
+-------------------------------------------------------------------
+                  |       Mean   Std. err.     [95% conf. interval]
+------------------+------------------------------------------------
+c.puntaje_base@pc |
+               0  |  -.0674366    .024189     -.1148708   -.0200024
+               1  |   .1815764   .0392523      .1046033    .2585496
+-------------------------------------------------------------------
+
+. mean puntaje_base, over(nse)
+
+Mean estimation                                Number of obs = 2,144
+
+--------------------------------------------------------------------
+                   |       Mean   Std. err.     [95% conf. interval]
+-------------------+------------------------------------------------
+c.puntaje_base@nse |
+                1  |  -.1563159   .0367556     -.2283964   -.0842355
+                2  |   .0510004   .0319934      -.011741    .1137417
+                3  |   .2465425   .0473677       .153651    .3394341
+--------------------------------------------------------------------
+
+. mean puntaje_base, over(mujer)
+
+Mean estimation                                  Number of obs = 2,330
+
+----------------------------------------------------------------------
+                     |       Mean   Std. err.     [95% conf. interval]
+---------------------+------------------------------------------------
+c.puntaje_base@mujer |
+                  0  |  -.0136717   .0282666      -.069102    .0417586
+                  1  |   .0138132   .0303207     -.0456451    .0732716
+----------------------------------------------------------------------
+
+. 
+. 
+. * empírico 2 ----------------------------------------------------------------
+> ---
+. 
+. use "../data/difusion.dta", clear
+
+. 
+. tab grupo
+
+      grupo |      Freq.     Percent        Cum.
+------------+-----------------------------------
+    Control |        881       32.58       32.58
+   Difusión |        907       33.54       66.12
+    Tratado |        916       33.88      100.00
+------------+-----------------------------------
+      Total |      2,704      100.00
+
+. 
+. * tratado, difusión y su diferencia
+. regress puntaje_final tratado difusion puntaje_base, vce(cluster colegio)
+
+Linear regression                               Number of obs     =      2,185
+                                                F(3, 44)          =     280.21
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.3975
+                                                Root MSE          =     .77711
+
+                               (Std. err. adjusted for 45 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |    .180212   .0750957     2.40   0.021     .0288665    .3315575
+    difusion |   .0291021   .0757006     0.38   0.703    -.1234625    .1816666
+puntaje_base |   .6576939   .0235733    27.90   0.000      .610185    .7052028
+       _cons |   .0090255   .0625902     0.14   0.886    -.1171168    .1351677
+------------------------------------------------------------------------------
+
+. lincom tratado - difusion
+
+ ( 1)  tratado - difusion = 0
+
+------------------------------------------------------------------------------
+puntaje_fi~l | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+         (1) |   .1511099   .0297202     5.08   0.000     .0912128     .211007
+------------------------------------------------------------------------------
+
+. 
+. * pérdida muestral
+. tabstat responde, by(grupo)
+
+Summary for variables: responde
+Group variable: grupo 
+
+    grupo |      Mean
+----------+----------
+  Control |  .8115778
+ Difusión |  .7894157
+  Tratado |  .8231441
+----------+----------
+    Total |  .8080621
+---------------------
+
+. tabstat puntaje_base if responde == 1, by(grupo)
+
+Summary for variables: puntaje_base
+Group variable: grupo 
+
+    grupo |      Mean
+----------+----------
+  Control |   .191163
+ Difusión |  .1828789
+  Tratado |  .0072286
+----------+----------
+    Total |  .1249763
+---------------------
+
+. tabstat puntaje_base if responde == 0, by(grupo)
+
+Summary for variables: puntaje_base
+Group variable: grupo 
+
+    grupo |      Mean
+----------+----------
+  Control | -.6057918
+ Difusión |  -.676005
+  Tratado | -.2678692
+----------+----------
+    Total | -.5261526
+---------------------
+
+. regress responde tratado difusion, vce(cluster colegio)
+
+Linear regression                               Number of obs     =      2,704
+                                                F(2, 44)          =       1.73
+                                                Prob > F          =     0.1899
+                                                R-squared         =     0.0013
+                                                Root MSE          =     .39379
+
+                               (Std. err. adjusted for 45 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+    responde | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .0115664    .019849     0.58   0.563    -.0284368    .0515695
+    difusion |  -.0221621   .0217103    -1.02   0.313    -.0659164    .0215922
+       _cons |   .8115778   .0150505    53.92   0.000     .7812454    .8419101
+------------------------------------------------------------------------------
+
+. regress puntaje_final tratado difusion, vce(cluster colegio)
+
+Linear regression                               Number of obs     =      2,185
+                                                F(2, 44)          =       0.24
+                                                Prob > F          =     0.7847
+                                                R-squared         =     0.0006
+                                                Root MSE          =     1.0006
+
+                               (Std. err. adjusted for 45 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .0592394   .1293845     0.46   0.649     -.201518    .3199969
+    difusion |   .0236537   .1268521     0.19   0.853    -.2319999    .2793072
+       _cons |   .1347522    .104036     1.30   0.202    -.0749185    .3444229
+------------------------------------------------------------------------------
+
+. 
+. * heterogeneidad por sexo
+. regress puntaje_final tratado difusion puntaje_base if mujer == 1, vce(cluste
+> r colegio)
+
+Linear regression                               Number of obs     =      1,044
+                                                F(3, 44)          =     283.05
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.4255
+                                                Root MSE          =     .75609
+
+                               (Std. err. adjusted for 45 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .1296058   .0988135     1.31   0.196    -.0695398    .3287514
+    difusion |    .036824    .096003     0.38   0.703    -.1566574    .2303053
+puntaje_base |   .6748861   .0241553    27.94   0.000     .6262044    .7235679
+       _cons |  -.0113371   .0811642    -0.14   0.890    -.1749127    .1522385
+------------------------------------------------------------------------------
+
+. regress puntaje_final tratado difusion puntaje_base if mujer == 0, vce(cluste
+> r colegio)
+
+Linear regression                               Number of obs     =      1,141
+                                                F(3, 44)          =     146.14
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.3756
+                                                Root MSE          =     .79502
+
+                               (Std. err. adjusted for 45 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .2230614   .0827009     2.70   0.010     .0563886    .3897342
+    difusion |   .0228923   .0913544     0.25   0.803    -.1612203     .207005
+puntaje_base |   .6431261   .0325212    19.78   0.000      .577584    .7086682
+       _cons |   .0261566    .069678     0.38   0.709    -.1142702    .1665833
+------------------------------------------------------------------------------
+
+. regress puntaje_final tratado difusion mujer c.tratado#c.mujer c.difusion#c.m
+> ujer puntaje_base, vce(cluster colegio)
+
+Linear regression                               Number of obs     =      2,185
+                                                F(6, 44)          =     150.41
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.3990
+                                                Root MSE          =     .77664
+
+                               (Std. err. adjusted for 45 clusters in colegio)
+------------------------------------------------------------------------------
+             |               Robust
+puntaje_fi~l | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+     tratado |   .2256669   .0822414     2.74   0.009     .0599203    .3914135
+    difusion |   .0231779   .0906276     0.26   0.799    -.1594701    .2058259
+       mujer |  -.0313304   .0827476    -0.38   0.707    -.1980972    .1354365
+             |
+   c.tratado#|
+     c.mujer |  -.0993235     .10109    -0.98   0.331     -.303057      .10441
+             |
+  c.difusion#|
+     c.mujer |    .013619   .1099782     0.12   0.902    -.2080276    .2352655
+             |
+puntaje_base |   .6584393   .0233527    28.20   0.000      .611375    .7055036
+       _cons |   .0236937   .0687714     0.34   0.732    -.1149059    .1622933
+------------------------------------------------------------------------------
+
+. 
+. log close
+      name:  <unnamed>
+       log:  /Users/joaquin/Desktop/Trabajo/Universidad/Ayudantías/Econometrí
+> a Aplicada I/ayudantias-econ1/ayudantia-01-experimentos/Stata/../output/logs/
+> 01_analisis_stata.log
+  log type:  text
+ closed on:   7 Dec 2026, 12:12:03
+-------------------------------------------------------------------------------

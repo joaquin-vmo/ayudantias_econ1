@@ -1,0 +1,223 @@
+
+R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+Copyright (C) 2026 The R Foundation for Statistical Computing
+Platform: aarch64-apple-darwin23
+
+R is free software and comes with ABSOLUTELY NO WARRANTY.
+You are welcome to redistribute it under certain conditions.
+Type 'license()' or 'licence()' for distribution details.
+
+  Natural language support but running in an English locale
+
+R is a collaborative project with many contributors.
+Type 'contributors()' for more information and
+'citation()' on how to cite R or R packages in publications.
+
+Type 'demo()' for some demos, 'help()' for on-line help, or
+'help.start()' for an HTML browser interface to help.
+Type 'q()' to quit R.
+
+> # Econometría Aplicada I - Ayudantía 1
+> # Joaquín Martínez
+> # estima los resultados de la ayudantía y guarda las tablas en ../output/tablas
+> 
+> library(haven)
+> library(fixest)
+> 
+> a_latex <- function(tabla, archivo, alineacion) {
++   writeLines(c(paste0("\\begin{tabular}{", alineacion, "}"), "\\toprule",
++                paste(paste(names(tabla), collapse = " & "), "\\\\"), "\\midrule",
++                apply(tabla, 1, function(x) paste(paste(x, collapse = " & "), "\\\\")),
++                "\\bottomrule", "\\end{tabular}"),
++              file.path("../output/tablas", archivo))
++ }
+> 
+> setFixest_etable(digits = 3, digits.stats = 3, se.below = TRUE, depvar = FALSE, float = FALSE,
++                  signif.code = c("***" = 0.01, "**" = 0.05, "*" = 0.1),
++                  style.tex = style.tex("aer"), fitstat = ~ n)
+> dicc <- c("(Intercept)" = "Constante", n = "Observaciones", tratado = "Tratado", difusion = "Difusión",
++           mujer = "Mujer", puntaje_base = "Puntaje base",
++           "tratado:mujer" = "Tratado $\\times$ mujer", "difusion:mujer" = "Difusión $\\times$ mujer")
+> 
+> 
+> # empírico 1 ------------------------------------------------------------------
+> 
+> e1 <- zap_labels(read_dta("../data/colegios.dta"))
+> 
+> table(e1$nse)
+
+   1    2    3  999 
+ 740 1021  411  188 
+> mean(e1$nse)
+[1] 81.28263
+> mean(e1$nse[e1$nse != 999])
+[1] 1.848527
+> sum(is.na(e1$tratado))
+[1] 30
+> 
+> e1 <- e1[!is.na(e1$tratado), ]
+> e1$nse[e1$nse == 999] <- NA
+> 
+> # balance
+> vars <- c(mujer = "Mujer (=1)", edad = "Edad (años)", nse = "Nivel socioeconómico (1--3)",
++           pc = "Computador en el hogar (=1)", educ_madre = "Educación de la madre (años)",
++           puntaje_base = "Puntaje base")
+> balance <- do.call(rbind, lapply(names(vars), function(v) {
++   r <- feols(reformulate("tratado", v), e1, cluster = ~colegio)
++   data.frame(Variable = vars[v],
++              Tratados = sprintf("%.3f", mean(e1[[v]][e1$tratado == 1], na.rm = TRUE)),
++              Control = sprintf("%.3f", mean(e1[[v]][e1$tratado == 0], na.rm = TRUE)),
++              Diferencia = sprintf("%.3f", coef(r)["tratado"]), "E.e." = sprintf("(%.3f)", se(r)["tratado"]),
++              "$p$-valor" = sprintf("%.3f", pvalue(r)["tratado"]), check.names = FALSE)
++ }))
+NOTE: 186 observations removed because of NA values (LHS: 186).
+> w <- wald(feols(tratado ~ mujer + edad + nse + pc + educ_madre + puntaje_base, e1, cluster = ~colegio), print = FALSE)
+NOTE: 186 observations removed because of NA values (RHS: 186).
+> balance[nrow(balance) + 1, ] <- c("Test conjunto ($F$ y $p$-valor)", "", "", sprintf("%.2f", w$stat), "", sprintf("%.3f", w$p))
+> balance
+                                    Variable Tratados Control Diferencia
+mujer                             Mujer (=1)    0.476   0.519     -0.043
+edad                             Edad (años)   14.917  14.911      0.006
+nse              Nivel socioeconómico (1--3)    1.850   1.838      0.012
+pc               Computador en el hogar (=1)    0.264   0.277     -0.013
+educ_madre      Educación de la madre (años)   11.798  11.747      0.051
+puntaje_base                    Puntaje base   -0.010   0.011     -0.021
+7            Test conjunto ($F$ y $p$-valor)                        1.13
+                E.e. $p$-valor
+mujer        (0.024)     0.081
+edad         (0.032)     0.848
+nse          (0.027)     0.651
+pc           (0.017)     0.436
+educ_madre   (0.099)     0.609
+puntaje_base (0.118)     0.860
+7                        0.366
+> a_latex(balance, "e1_balance.tex", "lccccc")
+> 
+> # efecto
+> r1 <- feols(puntaje_final ~ tratado, e1, cluster = ~colegio)
+> r2 <- feols(puntaje_final ~ tratado + puntaje_base, e1, cluster = ~colegio)
+> r3 <- feols(puntaje_final ~ tratado + puntaje_base + mujer, e1, cluster = ~colegio)
+> confint(r2)
+                   2.5 %    97.5 %
+(Intercept)  -0.04983335 0.1569382
+tratado       0.16923600 0.4306596
+puntaje_base  0.58890908 0.6648239
+> etable(r1, r2, r3, dict = dicc, tex = TRUE, file = "../output/tablas/e1_efecto.tex", replace = TRUE)
+> 
+> # mismo coeficiente, tres errores estándar
+> s <- lapply(list("hetero", ~curso, ~colegio), function(v) summary(r2, vcov = v))
+> errores <- data.frame(c("Robustos (sin cluster)", "Cluster por curso", "Cluster por colegio"),
++                       c("--", length(unique(e1$curso)), length(unique(e1$colegio))),
++                       sprintf("%.3f", coef(r2)["tratado"]),
++                       sprintf("%.3f", sapply(s, function(x) se(x)["tratado"])),
++                       sprintf("%.3f", sapply(s, function(x) pvalue(x)["tratado"])))
+> names(errores) <- c("Cálculo del error estándar", "N.º clusters", "Coeficiente", "Error estándar", "$p$-valor")
+> errores
+  Cálculo del error estándar N.º clusters Coeficiente Error estándar $p$-valor
+1     Robustos (sin cluster)           --       0.300          0.032     0.000
+2          Cluster por curso           80       0.300          0.050     0.000
+3        Cluster por colegio           40       0.300          0.065     0.000
+> a_latex(errores, "e1_errores.tex", "lcccc")
+> 
+> # brechas en el puntaje base
+> brecha <- function(a, b) sprintf("%.3f", mean(e1$puntaje_base[a]) - mean(e1$puntaje_base[b]))
+> brechas <- data.frame(c("Con computador -- sin computador", "NSE alto -- NSE bajo", "Mujeres -- hombres"),
++                       c(brecha(e1$pc == 1, e1$pc == 0), brecha(e1$nse %in% 3, e1$nse %in% 1),
++                         brecha(e1$mujer == 1, e1$mujer == 0)))
+> names(brechas) <- c("Brecha en el puntaje base", "Diferencia (DE)")
+> brechas
+         Brecha en el puntaje base Diferencia (DE)
+1 Con computador -- sin computador           0.249
+2             NSE alto -- NSE bajo           0.403
+3               Mujeres -- hombres           0.027
+> a_latex(brechas, "e1_brechas.tex", "lc")
+> 
+> 
+> # empírico 2 ------------------------------------------------------------------
+> 
+> e2 <- zap_labels(read_dta("../data/difusion.dta"))
+> e2$grupo <- factor(e2$grupo, levels = c("Tratado", "Difusión", "Control"))
+> 
+> diseno <- data.frame(Grupo = levels(e2$grupo),
++                      Colegios = tapply(e2$colegio, e2$grupo, function(x) length(unique(x))),
++                      Cursos = tapply(e2$curso, e2$grupo, function(x) length(unique(x))),
++                      Alumnos = as.vector(table(e2$grupo)))
+> diseno
+            Grupo Colegios Cursos Alumnos
+Tratado   Tratado       30     30     916
+Difusión Difusión       30     30     907
+Control   Control       15     30     881
+> a_latex(diseno, "e2_diseno.tex", "lccc")
+> 
+> # tratado, difusión y su diferencia
+> p1 <- feols(puntaje_final ~ tratado + difusion + puntaje_base, e2, cluster = ~colegio)
+NOTE: 519 observations removed because of NA values (LHS: 519).
+> v <- vcov(p1)
+> dif    <- coef(p1)["tratado"] - coef(p1)["difusion"]
+> ee_dif <- sqrt(v["tratado", "tratado"] + v["difusion", "difusion"] - 2 * v["tratado", "difusion"])
+> ic <- rbind(confint(p1)[c("tratado", "difusion"), ],
++             dif + c(-1, 1) * qt(.975, degrees_freedom(p1, "t")) * ee_dif)
+> comparaciones <- data.frame(c("Tratado vs.\\ control", "Difusión vs.\\ control", "Tratado vs.\\ difusión"),
++                             sprintf("%.3f", c(coef(p1)[c("tratado", "difusion")], dif)),
++                             sprintf("(%.3f)", c(se(p1)[c("tratado", "difusion")], ee_dif)),
++                             sprintf("[%.3f, %.3f]", ic[, 1], ic[, 2]))
+> names(comparaciones) <- c("Comparación", "Coeficiente", "Error estándar", "IC 95\\%")
+> comparaciones
+             Comparación Coeficiente Error estándar        IC 95\\%
+1  Tratado vs.\\ control       0.180        (0.075)  [0.029, 0.332]
+2 Difusión vs.\\ control       0.029        (0.076) [-0.123, 0.182]
+3 Tratado vs.\\ difusión       0.151        (0.030)  [0.091, 0.211]
+> a_latex(comparaciones, "e2_comparaciones.tex", "lccc")
+> 
+> # pérdida muestral
+> base <- tapply(e2$puntaje_base, list(e2$grupo, e2$responde), mean)
+> respuesta <- data.frame(levels(e2$grupo), as.vector(table(e2$grupo)),
++                         sprintf("%.1f", 100 * tapply(e2$responde, e2$grupo, mean)),
++                         sprintf("%.3f", base[, "1"]), sprintf("%.3f", base[, "0"]))
+> names(respuesta) <- c("Grupo", "Alumnos", "Responde (\\%)", "Puntaje base: responde", "Puntaje base: no responde")
+> respuesta
+     Grupo Alumnos Responde (\\%) Puntaje base: responde
+1  Tratado     916           82.3                  0.007
+2 Difusión     907           78.9                  0.183
+3  Control     881           81.2                  0.191
+  Puntaje base: no responde
+1                    -0.268
+2                    -0.676
+3                    -0.606
+> a_latex(respuesta, "e2_respuesta.tex", "lcccc")
+> 
+> feols(responde ~ tratado + difusion, e2, cluster = ~colegio)
+OLS estimation, Dep. Var.: responde
+Observations: 2,704
+Standard-errors: Clustered (colegio) 
+             Estimate Std. Error   t value  Pr(>|t|)    
+(Intercept)  0.811578   0.015051 53.923480 < 2.2e-16 ***
+tratado      0.011566   0.019849  0.582716   0.56306    
+difusion    -0.022162   0.021710 -1.020809   0.31293    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+RMSE: 0.393573   Adj. R2: 5.352e-4
+> 
+> p0 <- feols(puntaje_final ~ tratado + difusion, e2, cluster = ~colegio)
+NOTE: 519 observations removed because of NA values (LHS: 519).
+> etable(p0, p1, dict = dicc, tex = TRUE, file = "../output/tablas/e2_atricion.tex", replace = TRUE)
+> 
+> # heterogeneidad por sexo
+> h_muj <- feols(puntaje_final ~ tratado + difusion + puntaje_base, e2[e2$mujer == 1, ], cluster = ~colegio)
+NOTE: 273 observations removed because of NA values (LHS: 273).
+> h_hom <- feols(puntaje_final ~ tratado + difusion + puntaje_base, e2[e2$mujer == 0, ], cluster = ~colegio)
+NOTE: 246 observations removed because of NA values (LHS: 246).
+> h_int <- feols(puntaje_final ~ tratado + difusion + mujer + tratado:mujer + difusion:mujer + puntaje_base,
++                e2, cluster = ~colegio)
+NOTE: 519 observations removed because of NA values (LHS: 519).
+> etable(h_muj, h_hom, h_int, dict = dicc, headers = c("Solo mujeres", "Solo hombres", "Todos"),
++        tex = TRUE, file = "../output/tablas/e2_sexo.tex", replace = TRUE)
+> 
+> # separador de miles de latex: 2,330 -> 2\,330
+> for (f in list.files("../output/tablas", full.names = TRUE)) {
++   writeLines(gsub("([0-9]),([0-9]{3})", "\\1\\\\,\\2", readLines(f)), f)
++ }
+> 
+> proc.time()
+   user  system elapsed 
+  0.582   0.066   0.669 

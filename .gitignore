@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# LaTeX: archivos auxiliares
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.out
+*.toc
+*.nav
+*.snm
+
+# los logs de output sí se suben (código con su output)
+!**/output/logs/*.log
+
+# R
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata

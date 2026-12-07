@@ -1,0 +1,240 @@
+\documentclass[11pt, answers]{exam}
+
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage[T1]{fontenc}
+
+\usepackage{amsmath, amssymb, bm}
+\usepackage{newpxtext, newpxmath}
+\usepackage{booktabs, xcolor}
+\usepackage{setspace}
+\setstretch{1.25}
+\setlength{\parskip}{6pt}
+
+% Textos de la clase exam en español
+\renewcommand{\solutiontitle}{\noindent\textit{Respuesta.}\enspace}
+\pagestyle{foot}
+\cfoot{Página \thepage\ de \numpages}
+
+% Tabla no flotante con título y notas
+\newcommand{\tabla}[3]{%
+    \par\medskip
+    \begin{center}
+        \begin{minipage}{\linewidth}
+            \setstretch{1}
+            \centering
+            #1\par\smallskip
+            {\small #2}\par\smallskip
+            \begin{minipage}{0.92\linewidth}
+                \footnotesize\textit{Notas.} #3
+            \end{minipage}
+        \end{minipage}
+    \end{center}
+    \medskip
+}
+
+\newcommand{\estrellas}{$^{***}p<0.01$, $^{**}p<0.05$, $^{*}p<0.1$.}
+
+
+\begin{document}
+
+    \begin{center}
+        {\large\textbf{STA 633. Ayudantía 1}}
+    \end{center}
+
+    \begin{questions}
+
+        % =====================================================================
+        \question \textbf{Comentes verdadero o falso.}
+        % =====================================================================
+
+        \begin{parts}
+
+            \part Si la aleatorización se hizo bien, todas las variables de línea de base deben estar balanceadas entre tratados y controles.
+
+            \begin{solution}
+                Falso. En un RCT garantizamos que en promedio los grupos no son distinguibles estadísticamente ($\mathbb{E}[X_i \mid t_i = 1] = \mathbb{E}[X_i \mid t_i = 0]$). Sin embargo, ante muchas variables por unidad de observación es esperable que por pura aleatoriedad una de ellas sea estadísticamente distinta entre grupos. Por ejemplo, si testeamos 20 variables al 5\% esperamos que alrededor de una sea estadísticamente significativa únicamente por azar.
+
+                Para distinguir un problema sistemático de asignación de fluctuaciones aisladas, se regresa el indicador de tratamiento en todas las covariables y se testea su significancia conjunta con un test $F$, en lugar de mirar solo los tests $t$ individuales. Si las variables en conjunto no predicen la asignación, el sorteo funcionó.
+            \end{solution}
+
+            \part En un experimento aleatorizado hay que controlar por características observables de las unidades de observación, de lo contrario el efecto estimado está sesgado.
+
+            \begin{solution}
+                Falso. Con asignación aleatoria el tratamiento no está correlacionado con ninguna característica previa al tratamiento, así que no hay sesgo por variable omitida. Los controles de línea de base sirven para precisión, pues explican parte de la variación de $Y$, el residuo es más chico y el error estándar baja.
+
+                En el caso de que los coeficientes cambien mucho, eso es señal de desbalance por azar, no de que antes estuviera mal identificado.
+            \end{solution}
+
+            \part Se realizó un RCT en el que un programa se sorteó entre colegios para evaluar el desempeño de los alumnos. Un colega le comenta que, dado lo anterior, basta con errores estándar robustos a heterocedasticidad a la hora de estimar la regresión.
+
+            \begin{solution}
+                Falso. Los errores robustos corrigen que la varianza del error difiera entre observaciones, pero siguen suponiendo que los errores de distintos alumnos son independientes. Los estudiantes de un mismo colegio comparten entorno, docentes y shocks comunes, además del mismo estado de tratamiento, así que hay menos información independiente que alumnos. Ignorar esta correlación subestima la varianza del estimador y lleva a rechazar $H_0$ demasiado. Se deben clusterizar los errores estándar al nivel de asignación (el colegio).
+
+                En notación matricial, con $\hat\beta = (\bm{X}'\bm{X})^{-1}\bm{X}'Y$, los tres estimadores de la varianza son
+                \begin{align*}
+                    \hat{\bm{V}}_{\text{homo}}    &= \hat\sigma^2 (\bm{X}'\bm{X})^{-1}, \\
+                    \hat{\bm{V}}_{\text{robusto}} &= (\bm{X}'\bm{X})^{-1} \Big( \sum_{i} \hat e_i^2 \, X_i X_i' \Big) (\bm{X}'\bm{X})^{-1}, \\
+                    \hat{\bm{V}}_{\text{cluster}} &= (\bm{X}'\bm{X})^{-1} \Big( \sum_{g} \bm{X}_g' \hat E_g \hat E_g' \bm{X}_g \Big) (\bm{X}'\bm{X})^{-1},
+                \end{align*}
+                donde $X_i$ es el vector de regresores del alumno $i$, $\bm{X}_g$ la matriz de regresores del colegio $g$ y $\hat E_g$ su vector de residuos. El robusto solo usa los residuos al cuadrado, mientras que el cluster también suma los productos cruzados $\hat e_i \hat e_j$ entre alumnos del mismo colegio.
+            \end{solution}
+
+            \part El ITT mide el efecto del tratamiento.
+
+            \begin{solution}
+                Incierto. El Intention to Treat (ITT) mide el efecto de ser asignado al tratamiento. Con cumplimiento perfecto coincide con el efecto del tratamiento, pero si algunos asignados no se tratan, el ITT promedia a quienes lo tomaron y a quienes no, y queda diluido hacia cero respecto del efecto de efectivamente tratarse. El ITT es relevante desde un punto de vista de política.
+
+                Con $z_i$ el indicador de asignación, $d_i$ el de tratamiento efectivo e $y_{1i}, y_{0i}$ los resultados potenciales con y sin tratamiento,
+                \begin{align*}
+                    \text{ITT} &= \mathbb{E}[y_i \mid z_i = 1] - \mathbb{E}[y_i \mid z_i = 0], \\
+                    \text{ATE} &= \mathbb{E}[y_{1i} - y_{0i}], \\
+                    \text{ATT} &= \mathbb{E}[y_{1i} - y_{0i} \mid d_i = 1].
+                \end{align*}
+                Algunos ejemplos de dónde aparece cada efecto son los siguientes.
+                \begin{itemize}
+                    \item ATE (Average Treatment Effect). Un RCT con cumplimiento perfecto en una muestra representativa de la población.
+                    \item ATT (Average Treatment Effect on the Treated). DiD (Difference-in-Differences) o matching sobre unidades tratadas.
+                    \item LATE (Local Average Treatment Effect), el efecto en los compliers, es decir, las unidades que toman el tratamiento solo por la variación exógena. IV con cumplimiento imperfecto o RD difuso.
+                \end{itemize}
+            \end{solution}
+
+            \part El efecto es significativo para las mujeres y no para los hombres, por lo tanto, el programa es más efectivo en las mujeres.
+
+            \begin{solution}
+                Incierto. El programa podría ser más efectivo en las mujeres, pero comparar significancias no es testear una diferencia. Que un efecto sea significativo y el otro no puede deberse solo a que un grupo es más chico o más ruidoso. Para concluir que el efecto difiere hay que estimar la diferencia (una interacción tratado $\times$ mujer) y testear si es distinta de cero.
+
+                Lo que importa es el error estándar de la diferencia. Con submuestras independientes,
+                \[
+                    \operatorname{se}(\hat\beta_M - \hat\beta_H) = \sqrt{\operatorname{se}(\hat\beta_M)^2 + \operatorname{se}(\hat\beta_H)^2},
+                \]
+                que es mayor que cada error estándar por separado. Por eso un efecto puede ser significativo en un grupo y no en el otro sin que la diferencia entre ambos lo sea.
+            \end{solution}
+
+        \end{parts}
+
+        % =====================================================================
+        \question \textbf{Empírico 1.} Un ministerio quiere evaluar una plataforma de tutorías de matemáticas online. Sortea 40 colegios, de los cuales 20 reciben la plataforma y 20 no. En cada colegio participan dos cursos de primero medio. Se mide un puntaje de matemáticas al inicio del año (línea de base) y al final. Ambos puntajes están estandarizados con la media y la desviación estándar de la línea de base, así que los efectos se leen en desviaciones estándar (DE).
+        % =====================================================================
+
+        \begin{parts}
+
+            \part Al abrir la base, la variable de nivel socioeconómico (\texttt{nse}, que va de 1 a 3) tiene un promedio de 81.28. Además hay 30 alumnos sin colegio ni grupo asignado. ¿Qué está pasando y qué haría con estas observaciones?
+
+            \begin{solution}
+                Un promedio de 81 en una variable que va de 1 a 3 es imposible. La variable trae un código 999 = ``No responde'' que el software lee como número. Hay 188 alumnos con 999, y si se recodifican como \texttt{missing}/\texttt{NA} el promedio baja a $1.85$, valor consistente con el rango. Los 30 alumnos sin colegio ni grupo no formaron parte de la asignación aleatoria (p.\,ej., ingreso tardío) y deben excluirse, ya que clasificarlos como controles contaminaría la comparación entre grupos. Ambas decisiones deben quedar documentadas.
+            \end{solution}
+
+            \part La Tabla 1 muestra el balance en línea de base. ¿Funcionó el sorteo? ¿Le preocupa la diferencia en la proporción de mujeres?
+
+            \tabla{Tabla 1. Balance en línea de base}
+                {\input{output/tablas/e1_balance.tex}}
+                {La muestra son 2\,330 alumnos con asignación. Cada fila es una regresión de la variable en el indicador de tratado, con errores estándar clusterizados por colegio (40 clusters). El test conjunto es una regresión del indicador de tratado en las seis variables, con un test $F$ con errores clusterizados.}
+
+            \begin{solution}
+                Sí. Cinco de las seis diferencias son chicas y lejos de ser significativas, y el test conjunto no rechaza ($F=1.13$, $p=0.366$), es decir, en conjunto las variables no predicen quién fue tratado. Hay 4.3 pp menos de mujeres en los colegios tratados, significativo solo al 10\,\% ($p=0.081$). Con seis tests, que uno salga significativo al 10\,\% es esperable por azar. No es motivo para dudar del sorteo, pero sí para mostrar que el efecto no cambia al controlar por sexo.
+            \end{solution}
+
+            \part La Tabla 2 muestra el efecto del programa. Interprete el coeficiente de la columna (1). ¿Por qué el error estándar cae a casi la mitad en la columna (2)? ¿Por qué el coeficiente casi no cambia entre las columnas (2) y (3)?
+
+            \tabla{Tabla 2. Efecto de las tutorías sobre el puntaje final}
+                {\input{output/tablas/e1_efecto.tex}}
+                {La variable dependiente es el puntaje de matemáticas a fin de año (DE de la línea de base). Se estima por MCO, con errores estándar clusterizados por colegio (40 clusters) entre paréntesis. \estrellas}
+
+            \begin{solution}
+                En la columna (1), los alumnos de colegios asignados a la plataforma terminan el año con un puntaje 0.287 DE mayor que los de colegios control. Es un ITT, es decir, el efecto de ser asignado, use o no la plataforma. Es significativo al 5\,\%.
+
+                En la columna (2) el error estándar baja de 0.117 a 0.065 porque el puntaje base explica gran parte del puntaje final, y al sacar esa variación del residuo queda menos ruido. El coeficiente se mueve poco (de 0.287 a 0.300), como debe ser en un experimento.
+
+                En la columna (3), agregar la variable mujer mueve el coeficiente de 0.300 a 0.303. Esto cuadra con la intuición, porque el sexo se asocia poco con el puntaje (0.061) y el desbalance es chico ($-0.043$). Su producto ($\approx -0.003$) es lo que cambia el coeficiente. El resultado no depende del desbalance.
+
+                En la simulación el efecto verdadero es 0.25. La estimación (0.300) no es exactamente 0.25, pero el intervalo de confianza de la columna (2), [0.169, 0.431], sí lo contiene.
+            \end{solution}
+
+            \part La Tabla 3 muestra el error estándar del efecto de la columna (2) calculado de tres formas. ¿Cuál es el correcto? ¿Qué pasaría con nuestras conclusiones si usáramos el equivocado?
+
+            \tabla{Tabla 3. El mismo coeficiente con tres errores estándar distintos}
+                {\input{output/tablas/e1_errores.tex}}
+                {Especificación de la columna (2) de la Tabla 2. El coeficiente es idéntico, solo cambia cómo se calcula su incertidumbre.}
+
+            \begin{solution}
+                El correcto es el cluster por colegio, porque el sorteo fue entre colegios. Los dos cursos de un colegio tienen el mismo estado de tratamiento y comparten shocks (profesores, entorno, el día de la prueba). En la práctica tenemos 40 ``experimentos'', no 2\,330. El error robusto (0.032) es la mitad del correcto (0.065) porque trata a cada alumno como independiente. El cluster por curso (0.050) está en el medio, ya que reconoce la correlación dentro del curso pero no entre los dos cursos del mismo colegio. Aquí el efecto es significativo con los tres, pero con un efecto más chico el error robusto nos haría declarar significativo algo que no lo es.
+            \end{solution}
+
+            \part ¿Es grande un efecto de 0.30 DE? Use la Tabla 4 para responder.
+
+            \tabla{Tabla 4. Brechas en el puntaje de línea de base}
+                {\input{output/tablas/e1_brechas.tex}}
+                {Diferencias de medias del puntaje base entre grupos de alumnos. NSE alto corresponde al nivel 3 y NSE bajo al nivel 1.}
+
+            \begin{solution}
+                Un número en DE se entiende mejor comparándolo con algo conocido. Antes del programa, los alumnos con computador en el hogar sacaban 0.25 DE más que los sin computador, y los de NSE alto 0.40 DE más que los de NSE bajo. El efecto de las tutorías (0.30 DE) es más grande que la brecha por tener computador y equivale a tres cuartos de la brecha socioeconómica. Es un efecto grande.
+            \end{solution}
+
+        \end{parts}
+
+        % =====================================================================
+        \question \textbf{Empírico 2.} Otro ministerio prueba la plataforma con un sorteo en dos etapas. Primero sortea 45 colegios, 30 tratados y 15 control. Después, dentro de cada colegio tratado, sortea cuál de sus dos cursos recibe la plataforma (tratado) y cuál no (difusión). En los colegios control ninguno de los dos cursos la recibe. A fin de año no todos los alumnos responden la prueba final.
+        % =====================================================================
+
+        \tabla{Tabla 5. Diseño del experimento}
+            {\input{output/tablas/e2_diseno.tex}}
+            {Los colegios de difusión son los mismos 30 colegios tratados.}
+
+        \begin{parts}
+
+            \part ¿Qué mide cada una de las tres comparaciones de la Tabla 6? ¿Por qué la comparación tratado vs.\ difusión es mucho más precisa? ¿Qué concluye sobre los spillovers?
+
+            \tabla{Tabla 6. Tres comparaciones posibles}
+                {\input{output/tablas/e2_comparaciones.tex}}
+                {Regresión del puntaje final en indicadores de tratado y difusión, controlando por el puntaje base, con errores estándar clusterizados por colegio (45 clusters). La tercera fila es la diferencia entre los dos coeficientes. La muestra son 2\,185 alumnos que respondieron la prueba final.}
+
+            \begin{solution}
+                \begin{itemize}
+                    \item Tratado vs.\ control (0.180). Es el efecto de recibir la plataforma frente a no tener el programa en el colegio. Es el ITT que interesa para decidir si implementarlo.
+                    \item Difusión vs.\ control (0.029). Es el efecto sobre alumnos no tratados de tener el programa en su colegio, es decir, mide los spillovers.
+                    \item Tratado vs.\ difusión (0.151). Es el efecto directo neto de spillovers y coincide con el ITT solo si no hay spillovers. Si el curso de difusión mejora (p.\,ej., porque los tratados ayudan a sus amigos), esta comparación subestima el efecto, y si empeora, lo sobreestima.
+                \end{itemize}
+
+                Esta última es más precisa (error estándar 0.030 vs.\ 0.075) porque compara cursos dentro del mismo colegio, y las diferencias entre colegios, que son la principal fuente de ruido, se cancelan. Respecto de los spillovers, el coeficiente (0.029) no es significativo, pero el intervalo [$-0.123$, $0.182$] incluye efectos tan grandes como el efecto directo. No detectamos spillovers, pero no los podemos descartar. (En la simulación el spillover verdadero es 0.05 y el efecto directo 0.22.)
+            \end{solution}
+
+            \part La Tabla 7 muestra quiénes respondieron la prueba final. ¿Hay pérdida muestral diferencial? Con la Tabla 8, explique por qué la columna (1) subestima el efecto y por qué la columna (2) lo corrige.
+
+            \tabla{Tabla 7. Respuesta a la prueba final}
+                {\footnotesize\input{output/tablas/e2_respuesta.tex}}
+                {Puntaje base promedio (en DE) de quienes responden y de quienes no responden la prueba final, por grupo. Una regresión de responder en los indicadores de grupo, con cluster por colegio, no muestra diferencias significativas en la tasa de respuesta (tratado $+1.2$ pp con $p=0.563$, difusión $-2.2$ pp con $p=0.313$).}
+
+            \tabla{Tabla 8. Efecto con y sin controlar por el puntaje base}
+                {\input{output/tablas/e2_atricion.tex}}
+                {La variable dependiente es el puntaje final (DE). Solo alumnos que respondieron la prueba final. Errores estándar clusterizados por colegio (45 clusters). \estrellas}
+
+            \begin{solution}
+                Las tasas de respuesta son casi iguales (82\,\%, 79\,\% y 81\,\%) y no difieren significativamente. Pero la composición sí difiere. En el control y en difusión, los que no responden partían muy abajo ($-0.61$ y $-0.68$), así que los que quedan partían arriba (0.19 y 0.18). En el grupo tratado el programa retiene a alumnos de bajo rendimiento, y los que responden partían en 0.01. Es decir, los tratados que vemos al final partían 0.18 DE más abajo que los controles que vemos.
+
+                Con $r_i$ el indicador de responder la prueba final y $y_{0i}$ el resultado potencial sin tratamiento, la comparación entre quienes responden se descompone (con efecto homogéneo $\beta$) en
+                \begin{align*}
+                    & \mathbb{E}[y_i \mid t_i = 1, r_i = 1] - \mathbb{E}[y_i \mid t_i = 0, r_i = 1] \\
+                    & \qquad = \beta + \underbrace{\mathbb{E}[y_{0i} \mid t_i = 1, r_i = 1] - \mathbb{E}[y_{0i} \mid t_i = 0, r_i = 1]}_{\text{sesgo de selección}} .
+                \end{align*}
+                Que las tasas $\Pr(r_i = 1 \mid t_i)$ sean iguales no hace cero el segundo término.
+
+                La columna (1) compara promedios finales de quienes responden, así que mezcla el efecto del programa con esa diferencia de origen y da 0.059, muy por debajo del efecto verdadero (0.22). En la columna (2), al controlar por el puntaje base se compara a alumnos que partían igual, y el efecto sube a 0.180. Esto funciona porque quién responde depende de una variable observada. Si dependiera de algo no observado, habría que acotar el efecto (p.\,ej., con cotas de Lee) o reponderar.
+            \end{solution}
+
+            \part Un colega mira las columnas (1) y (2) de la Tabla 9 y concluye que ``el programa funciona en los hombres pero no en las mujeres''. ¿Está de acuerdo? ¿Cuántos tests de hipótesis hay en esta tabla y por qué importa?
+
+            \tabla{Tabla 9. Efecto por sexo}
+                {\input{output/tablas/e2_sexo.tex}}
+                {La variable dependiente es el puntaje final (DE). Las columnas (1) y (2) son regresiones separadas por sexo. La columna (3) usa toda la muestra con interacciones con el indicador de mujer. Todas controlan por el puntaje base. Errores estándar clusterizados por colegio. \estrellas}
+
+            \begin{solution}
+                No. El efecto es 0.223 en hombres (significativo) y 0.130 en mujeres (no significativo), pero eso no dice que sean distintos. La pregunta correcta es si la diferencia es distinta de cero, y eso lo responde la interacción de la columna (3), que es $-0.099$ con error estándar 0.101, lejos de ser significativa. Los datos son compatibles con que el efecto sea igual en ambos sexos (de hecho, en la simulación el efecto verdadero es el mismo para hombres y mujeres). La estimación de las mujeres salió más baja por azar muestral y además es algo más imprecisa.
+
+                En esta tabla hay al menos seis tests (tratado y difusión en cada submuestra, y las dos interacciones), y con muchos subgrupos alguno saldrá significativo por azar. Con 10 tests independientes al 5\,\%, la probabilidad de al menos un falso positivo es $1-0.95^{10}\approx 0.40$, así que conviene testear diferencias y corregir por pruebas múltiples.
+            \end{solution}
+
+        \end{parts}
+
+    \end{questions}
+
+\end{document}
